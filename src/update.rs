@@ -340,9 +340,15 @@ fn open_rename_dialog(model: &mut Model, mode: TransferMode) {
 }
 
 /// Open the right panel as the destination for `mode`. It lists directories
-/// only: a copy or move target is always a directory.
+/// only: a copy or move target is always a directory. It starts in the folder
+/// the last transfer went to, or the source folder when there is none yet or
+/// that folder is gone.
 fn open_target_panel(model: &mut Model, mode: TransferMode) {
-    let start_dir = model.left_files.current_dir.clone();
+    let start_dir = model
+        .last_transfer_dir
+        .clone()
+        .filter(|dir| dir.is_dir())
+        .unwrap_or_else(|| model.left_files.current_dir.clone());
     model.right_files.navigate_to(start_dir);
     model.right_files.set_dirs_only(true);
     model.transfer_mode = mode;
@@ -421,6 +427,7 @@ fn confirm_transfer(model: &mut Model, op: TransferOp) -> Effect {
         model.error_message = Some(message);
         return Effect::None;
     }
+    model.last_transfer_dir = Some(model.right_files.current_dir.clone());
     model.transfer_mode = TransferMode::None;
     model.rename_input.close();
     model.right_files.set_dirs_only(false);

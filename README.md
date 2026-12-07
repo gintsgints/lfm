@@ -183,7 +183,7 @@ land in; a path too long for the panel keeps its tail.
 
 | Key | Action |
 |-----|--------|
-| `c` | Start copy — right panel opens at current directory |
+| `c` | Start copy — right panel opens where the last copy or move went, else at current directory |
 | `h/l/j/k` | Navigate destination panel to the target folder |
 | `Enter` | Confirm copy into the folder shown in the destination panel |
 | `Esc` | Cancel copy |
@@ -194,7 +194,7 @@ The destination panel carries the same target-path bar as copy mode.
 
 | Key | Action |
 |-----|--------|
-| `m` | Start move — right panel opens at current directory |
+| `m` | Start move — right panel opens where the last copy or move went, else at current directory |
 | `h/l/j/k` | Navigate destination panel to the target folder |
 | `Enter` | Confirm move into the folder shown in the destination panel |
 | `Esc` | Cancel move |
@@ -386,7 +386,7 @@ In the capture popup: `j`/`k` scroll a line, `PgUp`/`PgDn` page, `Esc` or `Enter
 
 ## Session persistence
 
-On quit, lfm saves the pinned directory list to `~/.config/lfm/state.json`.
+On quit, lfm saves the pinned directory list and the last copy/move destination to `~/.config/lfm/state.json`.
 
 ## Development
 

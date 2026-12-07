@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Default)]
 pub struct PersistedState {
     pub pins: Vec<PathBuf>,
+    /// Folder the last copy or move went to; the next one opens there.
+    #[serde(default)]
+    pub last_transfer_dir: Option<PathBuf>,
 }
 
 pub fn load() -> PersistedState {

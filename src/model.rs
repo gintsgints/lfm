@@ -357,6 +357,9 @@ pub struct Model {
     pub right_files: file_panel::Model,
     pub pinned_panel: pinned_panel::Model,
     pub transfer_mode: TransferMode,
+    /// Folder the last copy or move went to. The destination panel opens
+    /// here next time, since transfers tend to go to the same place.
+    pub last_transfer_dir: Option<PathBuf>,
     pub rename_input: input_box::Model,
     pub show_help: bool,
     /// Index of the highlighted line in the help panel; drives its scrolling.
@@ -417,6 +420,7 @@ impl Model {
             right_files: file_panel::Model::init(cwd)?,
             pinned_panel: pinned_panel::Model::with_pins(persisted.pins),
             transfer_mode: TransferMode::None,
+            last_transfer_dir: persisted.last_transfer_dir,
             rename_input: input_box::Model::new(),
             show_help: false,
             help_selection: 0,
@@ -444,6 +448,7 @@ impl Model {
     pub fn to_persisted(&self) -> PersistedState {
         PersistedState {
             pins: self.pinned_panel.pins.clone(),
+            last_transfer_dir: self.last_transfer_dir.clone(),
         }
     }
 }

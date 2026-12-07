@@ -135,3 +135,65 @@ fn destination_panel_lists_directories_only() {
         );
     }
 }
+
+/// Transfers tend to go to the same place, so once a copy or move is
+/// confirmed the next one opens the destination panel in that folder rather
+/// than in the source folder.
+#[test]
+fn next_transfer_opens_in_last_destination() {
+    for (start, confirm, next) in [
+        (Message::StartCopy, Message::ConfirmCopy, Message::StartMove),
+        (Message::StartMove, Message::ConfirmMove, Message::StartCopy),
+    ] {
+        let src = temp_dir();
+        fs::write(src.join("a.txt"), b"new").unwrap();
+        let dst = temp_dir();
+
+        let mut model = Model::init(PersistedState::default()).unwrap();
+        model.left_files = file_panel::Model::init(src.clone()).unwrap();
+
+        let (mut model, _) = update(model, start);
+        model.right_files.navigate_to(dst.clone());
+        let (model, _) = update(model, confirm);
+
+        let (model, _) = update(model, next);
+        assert_eq!(model.right_files.current_dir, dst);
+        assert_eq!(model.to_persisted().last_transfer_dir, Some(dst));
+    }
+}
+
+/// A cancelled transfer went nowhere, so it does not move the starting folder.
+#[test]
+fn cancelled_transfer_keeps_source_as_start() {
+    let src = temp_dir();
+    fs::write(src.join("a.txt"), b"new").unwrap();
+    let dst = temp_dir();
+
+    let mut model = Model::init(PersistedState::default()).unwrap();
+    model.left_files = file_panel::Model::init(src.clone()).unwrap();
+
+    let (mut model, _) = update(model, Message::StartCopy);
+    model.right_files.navigate_to(dst);
+    let (model, _) = update(model, Message::CancelCopy);
+
+    let (model, _) = update(model, Message::StartCopy);
+    assert_eq!(model.right_files.current_dir, src);
+}
+
+/// A remembered destination that no longer exists falls back to the source
+/// folder instead of leaving the panel wherever it was.
+#[test]
+fn missing_last_destination_falls_back_to_source() {
+    let src = temp_dir();
+    fs::write(src.join("a.txt"), b"new").unwrap();
+
+    let persisted = PersistedState {
+        last_transfer_dir: Some(src.join("gone")),
+        ..PersistedState::default()
+    };
+    let mut model = Model::init(persisted).unwrap();
+    model.left_files = file_panel::Model::init(src.clone()).unwrap();
+
+    let (model, _) = update(model, Message::StartCopy);
+    assert_eq!(model.right_files.current_dir, src);
+}
