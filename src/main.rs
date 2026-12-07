@@ -20,6 +20,7 @@ mod file_find;
 mod file_mask;
 mod icons;
 mod image_view;
+mod info_header;
 mod keys;
 mod message;
 mod model;

@@ -416,6 +416,45 @@ fn f_toggles_fullscreen_in_the_focused_viewer() {
     assert_eq!(model.file_view_focus, ViewerFocus::Viewer);
 }
 
+/// `i` in the focused viewer heads a text file with its info, keeps it on as the
+/// viewer follows the file list, and `i` again takes it off.
+#[test]
+fn i_toggles_the_file_info_header() {
+    let model = model_with_two_files();
+    let (model, _) = update(model, Message::ViewFile);
+    let (mut model, _) = update(model, Message::NextPanel);
+    assert!(!draw_dump(&mut model, 120, 24).contains("Opens with"));
+
+    let msg = key_message(&model, KeyCode::Char('i')).expect("i should toggle file info");
+    assert!(matches!(msg, Message::ToggleFileInfo));
+    let (mut model, _) = update(model, msg);
+    let dump = draw_dump(&mut model, 120, 24);
+    assert!(dump.contains("Opens with"), "{dump}");
+    assert!(dump.contains("5 bytes"), "{dump}");
+    assert!(dump.contains("alpha"), "{dump}");
+    assert_eq!(view_name(&model), "Plain text");
+
+    // Back on the file list, the next file still shows its info.
+    let (model, _) = update(model, Message::NextPanel);
+    let (mut model, _) = update(model, Message::Nav(Surface::Panel, NavOp::Down));
+    let dump = draw_dump(&mut model, 120, 24);
+    assert!(dump.contains("4 bytes"), "{dump}");
+
+    let (model, _) = update(model, Message::NextPanel);
+    let (mut model, _) = update(model, Message::ToggleFileInfo);
+    assert!(!draw_dump(&mut model, 120, 24).contains("Opens with"));
+}
+
+/// A file too large to view shows its info in place of its contents.
+#[test]
+fn oversized_file_shows_its_file_info() {
+    let model = model_with_file("big.log", &vec![b'x'; 6 * 1024 * 1024]);
+    let (mut model, _) = update(model, Message::ViewFile);
+    let dump = draw_dump(&mut model, 120, 24);
+    assert!(dump.contains("file too large"), "{dump}");
+    assert!(dump.contains("Opens with"), "{dump}");
+}
+
 /// With the file list focused, `f` still opens the fuzzy finder: the viewer
 /// only claims the key while it holds the keys itself.
 #[test]

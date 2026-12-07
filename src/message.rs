@@ -153,6 +153,10 @@ pub enum Message {
     /// Grow the open viewer panel to the whole file area, or shrink it back to
     /// its half. Only reaches `update` while the viewer holds the focus.
     ToggleFileViewFullscreen,
+    /// Show or hide the file-info header — default application, size, dates —
+    /// over the viewed file. Only reaches `update` while the viewer holds the
+    /// focus.
+    ToggleFileInfo,
     /// Run what was typed in the viewer's `/` row, and go to the first match at
     /// or after where the viewer is scrolled to.
     ViewSearchConfirm,

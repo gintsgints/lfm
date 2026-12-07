@@ -10,6 +10,7 @@ use tui_view::{
 #[cfg(feature = "debug")]
 use crate::debug_log;
 use crate::image_view;
+use crate::info_header;
 use crate::message::{EditOp, Field, Message, NavOp, SearchKind, Surface};
 use crate::model::{
     ActivePanel, CommandPicker, FileView, InputField, Located, Model, PendingKind,
@@ -200,6 +201,7 @@ fn update_message(mut model: Model, msg: Message) -> (Model, Effect) {
             update_capture_view(model, msg)
         }
         Message::ViewFile => update_view_file(model),
+        Message::ToggleFileInfo => update_toggle_file_info(model),
         Message::ToggleFileViewFullscreen => {
             // Ignored unless the viewer has the keys: growing it over the file
             // list that is still answering them would leave that list invisible.
@@ -937,14 +939,16 @@ fn view_target(model: &Model) -> Option<(PathBuf, String, bool)> {
 
 /// Build the viewer contents for one entry. A directory or an oversized file is
 /// not an error here — the viewer is a live preview of whatever the file list
-/// points at, so it shows the reason as its text instead. Binary content is not
-/// a problem at all: the registry hands it to the hex view, which heads its
-/// dump with what the OS knows about the file — the application that opens it,
-/// its size and its dates.
+/// points at, so it shows the reason as its text instead, under the file-info
+/// header for a file, since its facts are all there is to see. Binary content
+/// is not a problem at all: the registry hands it to the hex view, which heads
+/// its dump with what the OS knows about the file — the application that opens
+/// it, its size and its dates. `i` puts the same header over any other file.
 fn load_file_view(model: &Model, path: PathBuf, name: String, is_dir: bool) -> FileView {
     if !is_dir && let Some(content) = load_image_view(model, &path) {
         return FileView::new(name, path, content);
     }
+    let mut shows_reason = false;
     let bytes = if is_dir {
         Err("directory".to_owned())
     } else {
@@ -953,17 +957,60 @@ fn load_file_view(model: &Model, path: PathBuf, name: String, is_dir: bool) -> F
     let state = match bytes {
         Ok(bytes) => {
             let bytes = decode_text(bytes);
-            let view = pick_view(model, &path, &bytes);
+            let view = contents_view(model, &path, &bytes);
             let mut state = ViewState::from_bytes(bytes, view);
             state.set_file_info(FileInfo::from_path(&path).ok());
             state
         }
-        Err(reason) => ViewState::new(
-            format!("<{reason}>"),
-            Arc::new(PlainTextView::new()) as Arc<dyn FormatView>,
-        ),
+        Err(reason) => {
+            let view = info_header::wrap(Arc::new(PlainTextView::new()));
+            let mut state = ViewState::new(format!("<{reason}>"), view);
+            if !is_dir {
+                state.set_file_info(FileInfo::from_path(&path).ok());
+            }
+            shows_reason = true;
+            state
+        }
     };
-    FileView::new(name, path, ViewContent::Text(state))
+    let mut view = FileView::new(name, path, ViewContent::Text(state));
+    view.shows_reason = shows_reason;
+    view
+}
+
+/// The view to render a file's `bytes` with, carrying the file-info header
+/// while `i` has it showing.
+fn contents_view(model: &Model, path: &Path, bytes: &[u8]) -> Arc<dyn FormatView> {
+    let view = pick_view(model, path, bytes);
+    if model.show_file_info {
+        info_header::wrap(view)
+    } else {
+        view
+    }
+}
+
+/// `i`: show or hide the file-info header over the viewed file. The choice
+/// sticks as the viewer follows the file list. The hex view always has its
+/// header, and a file whose contents cannot be shown always shows its facts.
+fn update_toggle_file_info(mut model: Model) -> (Model, Effect) {
+    let Some(v) = &model.file_view else {
+        return (model, Effect::None);
+    };
+    let ViewContent::Text(state) = &v.content else {
+        return (model, Effect::None);
+    };
+    model.show_file_info = !model.show_file_info;
+    if v.shows_reason {
+        return (model, Effect::None);
+    }
+    // Swapping the view keeps the scroll and the search: the content rows are
+    // the same, only the header over them changes.
+    let view = contents_view(&model, &v.path, state.bytes());
+    if let Some(v) = &mut model.file_view
+        && let ViewContent::Text(state) = &mut v.content
+    {
+        state.set_view(view);
+    }
+    (model, Effect::None)
 }
 
 /// The view to render `bytes` with.

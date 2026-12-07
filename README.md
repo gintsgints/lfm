@@ -20,7 +20,7 @@ A fast, keyboard-driven TUI file manager built in Rust, inspired by two-panel fi
 - Create files and directories with full path support (`test/a/b.txt`)
 - Delete files and directories with confirmation
 - Toggleable viewer panel (`v`) that follows the file list — syntax-aware text, inline image rendering, ZIP archive listings, and a hex view for binary files
-- Search inside the viewer (`/`, then `n` / `Shift+N`) and a fullscreen viewer (`f`)
+- Search inside the viewer (`/`, then `n` / `Shift+N`), a fullscreen viewer (`f`), and a file info header (`i`) — default application, size, dates
 - Embedded shell panel (`t`) at the bottom of the window, started in the directory being browsed
 - Open items in `$EDITOR` or with the default application
 - Sort by name, date modified, extension, or size
@@ -209,6 +209,7 @@ The destination panel carries the same target-path bar as copy mode.
 | `k` / `↑` | Scroll up |
 | `PgUp` / `PgDn` | Page up / down |
 | `f` | Toggle fullscreen — the viewer takes the whole file area |
+| `i` | Toggle the file info header — default application, size, dates |
 | `/` | Search the viewed text — `Enter` runs the query, `Esc` cancels it |
 | `n` / `Shift+N` | Go to the next / previous match |
 | `Esc` / `Enter` / `q` / `v` | Close the viewer |
@@ -226,6 +227,11 @@ file being viewed — moving the file list to another file drops it.
 `f` only works while the viewer holds the focus. A fullscreen viewer hides the
 file list, so `Tab` — which hands the keys back to it — drops the viewer back to
 its half of the screen.
+
+`i` pins a header over the viewed file with what the OS knows about it — the
+application that opens it, its size, and its modified / created / accessed
+dates. It stays on as the viewer follows the file list, until `i` turns it off.
+Binary files and files too large to view always show it.
 
 While the viewer is open it follows the file-list cursor. Text files render through
 [tui-view](https://github.com/gintsgints/tui-view), images render inline with

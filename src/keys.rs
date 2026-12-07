@@ -387,13 +387,14 @@ fn intercept_mode(key: &KeyEvent, active_panel: ActivePanel, mode: &InputMode) -
 
 /// Key handling for the viewer panel while it holds the focus. Tab hands the
 /// focus back to the file list; `f` grows the panel to the whole file area;
-/// `/` searches the text and `n`/`N` step through what it found; `v`, `q` and
+/// `i` shows the file's info over its contents; `/` searches the text and `n`/`N` step through what it found; `v`, `q` and
 /// Esc close the panel.
 fn file_view_key(key: &KeyEvent) -> Option<Message> {
     match key.code {
         KeyCode::Tab => Some(Message::NextPanel),
         KeyCode::BackTab => Some(Message::PrevPanel),
         KeyCode::Char('f' | 'F') => Some(Message::ToggleFileViewFullscreen),
+        KeyCode::Char('i' | 'I') => Some(Message::ToggleFileInfo),
         KeyCode::Char('/') => Some(Message::Open(Field::ViewSearch)),
         KeyCode::Char('n') => Some(Message::ViewSearchNext),
         KeyCode::Char('N') => Some(Message::ViewSearchPrev),

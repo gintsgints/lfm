@@ -317,6 +317,9 @@ pub struct FileView {
     /// tell whether one is already on screen.
     pub viewport_width: u16,
     pub viewport_height: u16,
+    /// The text says why the entry cannot be shown — a directory, a file too
+    /// large — rather than being its contents.
+    pub shows_reason: bool,
 }
 
 impl FileView {
@@ -328,6 +331,7 @@ impl FileView {
             search: ViewSearch::new(),
             viewport_width: 0,
             viewport_height: 0,
+            shows_reason: false,
         }
     }
 }
@@ -377,6 +381,9 @@ pub struct Model {
     /// Who has the keys while the viewer is up, and how big it is. Only
     /// meaningful while `file_view` is open; Tab moves the keys, `f` the size.
     pub file_view_focus: ViewerFocus,
+    /// `i` in the viewer: head every viewed file with its info — default
+    /// application, size, dates — not only the hex view's binaries.
+    pub show_file_info: bool,
     /// Per-format views the file viewer picks from, by file extension.
     pub view_registry: ViewRegistry,
     /// Terminal graphics capabilities and font size, queried once at startup.
@@ -426,6 +433,7 @@ impl Model {
             capture_view: None,
             file_view: None,
             file_view_focus: ViewerFocus::FileList,
+            show_file_info: false,
             view_registry: ViewRegistry::with_defaults(),
             picker: None,
             terminal: None,

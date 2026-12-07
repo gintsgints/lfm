@@ -393,6 +393,8 @@ fn file_view_hint(view: &crate::model::FileView, fullscreen: bool) -> Line<'stat
         } else {
             desc(" fullscreen  ")
         },
+        key("i"),
+        desc(" file info  "),
         key("Tab"),
         desc(" file list  "),
         key("v"),
