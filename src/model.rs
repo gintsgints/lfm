@@ -257,6 +257,9 @@ impl CommandPicker {
 /// plain text) for the file. For an image, the [`ImageView`] owns a worker
 /// thread that decodes the file and re-encodes it whenever the panel's size
 /// changes, so neither ever runs during a render.
+// The text state outweighs the boxed image, but only one viewer is ever open,
+// so the spare bytes in the image variant cost nothing worth a box.
+#[allow(clippy::large_enum_variant)]
 pub enum ViewContent {
     Text(ViewState),
     /// Boxed because a decoded image protocol dwarfs the text state.

@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ratatui::crossterm::event::KeyEvent;
-use tui_view::{FormatView, ViewState, plugins::plaintext::PlainTextView, plugins::zip::ZipView};
+use tui_view::{
+    FileInfo, FormatView, ViewState, plugins::plaintext::PlainTextView, plugins::zip::ZipView,
+};
 
 #[cfg(feature = "debug")]
 use crate::debug_log;
@@ -936,7 +938,9 @@ fn view_target(model: &Model) -> Option<(PathBuf, String, bool)> {
 /// Build the viewer contents for one entry. A directory or an oversized file is
 /// not an error here — the viewer is a live preview of whatever the file list
 /// points at, so it shows the reason as its text instead. Binary content is not
-/// a problem at all: the registry hands it to the hex view.
+/// a problem at all: the registry hands it to the hex view, which heads its
+/// dump with what the OS knows about the file — the application that opens it,
+/// its size and its dates.
 fn load_file_view(model: &Model, path: PathBuf, name: String, is_dir: bool) -> FileView {
     if !is_dir && let Some(content) = load_image_view(model, &path) {
         return FileView::new(name, path, content);
@@ -950,7 +954,9 @@ fn load_file_view(model: &Model, path: PathBuf, name: String, is_dir: bool) -> F
         Ok(bytes) => {
             let bytes = decode_text(bytes);
             let view = pick_view(model, &path, &bytes);
-            ViewState::from_bytes(bytes, view)
+            let mut state = ViewState::from_bytes(bytes, view);
+            state.set_file_info(FileInfo::from_path(&path).ok());
+            state
         }
         Err(reason) => ViewState::new(
             format!("<{reason}>"),

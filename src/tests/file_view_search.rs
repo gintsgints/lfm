@@ -276,6 +276,29 @@ fn a_match_below_the_fold_scrolls_into_view() {
     assert!(dump.contains("1/1"), "{dump}");
 }
 
+/// The file-info header over a hex dump does not scroll, so the search counts
+/// only the rows below it as the screen a match must land on.
+#[test]
+fn the_file_header_is_not_part_of_the_searched_screen() {
+    let mut text = viewer_on("alpha\n");
+    draw(&mut text, 80, 24);
+    let text_height = text.file_view.as_ref().unwrap().viewport_height;
+
+    let dir = temp_dir();
+    fs::write(dir.join("a.bin"), b"\0needle\n").unwrap();
+    let mut binary = Model::init(PersistedState::default()).unwrap();
+    binary.left_files = file_panel::Model::init(dir).unwrap();
+    binary.left_files.selection = 0;
+    let (mut binary, _) = update(binary, Message::ViewFile);
+    draw(&mut binary, 80, 24);
+    let binary_height = binary.file_view.as_ref().unwrap().viewport_height;
+
+    assert!(
+        binary_height < text_height,
+        "header rows must not count: hex {binary_height}, text {text_height}"
+    );
+}
+
 /// A match already on screen leaves the scroll where it is: confirming a query
 /// must not jump the text the user is reading.
 #[test]

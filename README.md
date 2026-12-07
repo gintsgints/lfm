@@ -229,7 +229,9 @@ its half of the screen.
 
 While the viewer is open it follows the file-list cursor. Text files render through
 [tui-view](https://github.com/gintsgints/tui-view), images render inline with
-`ratatui-image`, and anything binary falls back to a hex view. Source files are
+`ratatui-image`, and anything binary falls back to a hex view, headed by what the
+OS knows about the file — the application that opens it, its size, and its
+modified / created / accessed dates. Source files are
 syntax-highlighted by their own Tree-sitter grammar — Rust, Python, JavaScript,
 TypeScript (with JSX/TSX), Go, C, Bash, TOML, YAML, HTML, and CSS — while
 Markdown and JSON keep their dedicated views. ZIP archives (`.zip`, `.jar`,

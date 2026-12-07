@@ -35,11 +35,12 @@ pub fn render(frame: &mut Frame, area: Rect, view: &mut FileView, focused: bool)
     let inner = block.inner(area);
     frame.render_widget(block, area);
     let (body, search_area) = split_for_search(inner, view);
+    let content = below_file_header(body, &view.content);
 
     // Remember the body size: the search needs the width to place its matches,
     // and the height to tell whether one is already on screen.
     view.viewport_width = body.width;
-    view.viewport_height = body.height;
+    view.viewport_height = content.height;
     // A resize moves every wrapped row, so the matches are found again at the
     // width they will be drawn at.
     if view.search.width != body.width {
@@ -53,9 +54,36 @@ pub fn render(frame: &mut Frame, area: Rect, view: &mut FileView, focused: bool)
         ViewContent::Image(image) => render_image(frame, body, image),
     }
 
-    highlight_matches(frame, body, view);
+    highlight_matches(frame, content, view);
     if let Some(area) = search_area {
         render_search_row(frame, area, &view.search);
+    }
+}
+
+/// Rows the widget keeps for content under the file header it pins on top.
+/// Mirrors `tui-view`: the header is dropped when it would leave fewer than
+/// [`MIN_CONTENT_ROWS`] for the content.
+const MIN_CONTENT_ROWS: usize = 3;
+
+/// The part of `body` the scrolling text is drawn in, below the file header
+/// the view shows when it knows the file.
+fn below_file_header(body: Rect, content: &ViewContent) -> Rect {
+    let ViewContent::Text(state) = content else {
+        return body;
+    };
+    let rows = state
+        .file_info()
+        .and_then(|info| state.view().file_header(info, body.width))
+        .map_or(0, |header| header.lines.len());
+    if rows == 0 || rows + MIN_CONTENT_ROWS > body.height as usize {
+        return body;
+    }
+    // `rows` fits in `body.height`, a u16, per the check above.
+    let rows = u16::try_from(rows).unwrap_or(0);
+    Rect {
+        y: body.y + rows,
+        height: body.height - rows,
+        ..body
     }
 }
 

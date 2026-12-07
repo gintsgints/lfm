@@ -45,6 +45,31 @@ fn binary_file_opens_in_the_hex_view() {
     assert_eq!(view_name(&model), "Hex");
 }
 
+/// The hex view heads its dump with what the OS knows about the file: the
+/// application that opens it, its size and its dates.
+#[test]
+fn binary_file_shows_its_file_info() {
+    let model = model_with_file("data.bin", &[0x00, 0x01, 0xff, 0xfe]);
+    let (mut model, _) = update(model, Message::ViewFile);
+    let ViewContent::Text(state) = &model.file_view.as_ref().unwrap().content else {
+        panic!("expected a text view");
+    };
+    assert_eq!(state.file_info().map(tui_view::FileInfo::size), Some(4));
+
+    let dump = draw_dump(&mut model, 120, 24);
+    assert!(dump.contains("Opens with"), "{dump}");
+    assert!(dump.contains("4 bytes"), "{dump}");
+    assert!(dump.contains("Modified"), "{dump}");
+}
+
+/// Draw the model once and return what reached the screen.
+fn draw_dump(model: &mut Model, width: u16, height: u16) -> String {
+    let backend = ratatui::backend::TestBackend::new(width, height);
+    let mut terminal = ratatui::Terminal::new(backend).unwrap();
+    terminal.draw(|f| crate::view::view(model, f)).unwrap();
+    format!("{:?}", terminal.backend().buffer())
+}
+
 /// A text file with an unknown extension still gets the plain-text view.
 #[test]
 fn text_file_with_unknown_extension_opens_as_plain_text() {
